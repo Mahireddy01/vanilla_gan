@@ -14,42 +14,39 @@ def load_config(config_path="config.yaml"):
 # Create required directories
 # -------------------------------------------------
 def create_dirs():
-    Path("data/processed").mkdir(parents=True, exist_ok=True)
+    Path("processed").mkdir(parents=True, exist_ok=True)
 
 # -------------------------------------------------
-# Load chest X-ray images from ALL subfolders
-# (Fibrosis / Normal / Pneumonia)
+# Load chest X-ray images (OPTIONAL class-wise)
 # -------------------------------------------------
 def load_chest_xray_images(data_dir, image_size):
     images = []
     data_dir = Path(data_dir)
 
-    for class_dir in data_dir.iterdir():
-        if class_dir.is_dir():
-            for img_path in class_dir.iterdir():
-                if img_path.suffix.lower() in [".png", ".jpg", ".jpeg"]:
-                    img = tf.keras.preprocessing.image.load_img(
-                        img_path,
-                        color_mode="grayscale",
-                        target_size=(image_size, image_size)
-                    )
-                    img = tf.keras.preprocessing.image.img_to_array(img)
-                    images.append(img)
+    for img_path in data_dir.iterdir():
+        if img_path.suffix.lower() in [".png", ".jpg", ".jpeg"]:
+            img = tf.keras.preprocessing.image.load_img(
+                img_path,
+                color_mode="grayscale",
+                target_size=(image_size, image_size)
+            )
+            img = tf.keras.preprocessing.image.img_to_array(img)
+            images.append(img)
 
     if len(images) == 0:
-        raise ValueError("❌ No images found in dataset folders")
+        raise ValueError(f"❌ No images found in {data_dir}")
 
     images = np.array(images, dtype="float32")
 
-    print(f"[INFO] Total chest X-ray images loaded: {len(images)}")
+    print(f"[INFO] Loaded {len(images)} images from {data_dir}")
 
-    # Normalize to [-1, 1] (required for TANH generator)
+    # Normalize to [-1, 1] (for TANH generator)
     images = (images / 127.5) - 1.0
 
     return images
 
 # -------------------------------------------------
-# Create TensorFlow Dataset for GAN
+# Create TensorFlow Dataset
 # -------------------------------------------------
 def create_tf_dataset(images, batch_size):
     ds = tf.data.Dataset.from_tensor_slices(images)
@@ -59,19 +56,28 @@ def create_tf_dataset(images, batch_size):
     return ds
 
 # -------------------------------------------------
-# Main function (used by GAN training)
+# MAIN FUNCTION FOR GAN TRAINING
 # -------------------------------------------------
-def get_dataset():
+def get_dataset(class_name=None):
     config = load_config()
     create_dirs()
 
+    if class_name is None:
+        # Backward compatibility (OLD behavior)
+        data_path = "data"
+        raise ValueError(
+            "❌ class_name must be provided (Fibrosis or Normal) for GAN training"
+        )
+    else:
+        data_path = f"data/{class_name}"
+
     images = load_chest_xray_images(
-        data_dir="data",
+        data_dir=data_path,
         image_size=config["dataset"]["image_size"]
     )
 
-    # Save processed images (optional but good practice)
-    np.save("data/processed/train_images.npy", images)
+    # Save processed images (optional)
+    np.save(f"processed/train_images_{class_name}.npy", images)
 
     train_ds = create_tf_dataset(
         images,
@@ -81,9 +87,8 @@ def get_dataset():
     return train_ds
 
 # -------------------------------------------------
-# Test preprocessing
+# Test
 # -------------------------------------------------
 if __name__ == "__main__":
-    train_ds = get_dataset()
-    print("✅ Preprocessing completed for GAN")
-    print("Train batches:", len(list(train_ds)))
+    ds = get_dataset("Normal")
+    print("✅ GAN dataset ready (Fibrosis)")

@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.npy
+samples/
+dataset2/
+logs/
+checkpoints/

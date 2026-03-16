@@ -10,7 +10,7 @@ from tensorflow.keras.models import Model
 # -------------------------------------------------
 # Paths
 # -------------------------------------------------
-REAL_DATA_PATH = "data/processed/train_images.npy"
+REAL_DATA_PATH = "processed/train_images.npy"
 GEN_MODEL_PATH = "checkpoints/G_final.keras"
 FIG_DIR = Path("figures")
 FIG_DIR.mkdir(exist_ok=True)
